@@ -3,6 +3,32 @@
 **Question:** Which chunking, embedding, LLM, and OCR to choose for *lakhs* (100k+) of
 claims + policy PDFs — including cross-referencing ("interconnection") PDFs. **Open source only.**
 
+
+> A quick note before the stack —
+>
+> Honestly, when you're dealing with lakhs of claims and policy PDFs, the model you pick
+> matters far less than most people expect. I've seen teams obsess over which LLM to use
+> and then get mediocre results, simply because the documents were parsed badly or the
+> wrong clause was retrieved. So my advice is to spend your energy where it actually pays
+> off: get the PDFs parsed cleanly first (tables and scans are where insurance docs fall
+> apart), chunk along the document's own structure instead of blind token windows, and put
+> a good hybrid search + reranker in front of the model. Do that, and even a mid-size open
+> model gives you accurate, citable answers.
+>
+> On the "let the LLM do the chunking" idea — it's a good instinct and it genuinely helps
+> on messy, unstructured files, but at your scale don't make it the default. Running an LLM
+> across hundreds of thousands of documents just to decide chunk boundaries is slow and
+> expensive; use it surgically on the hard ones and let structure-aware + hierarchical
+> chunking handle the rest. For the interconnected PDFs, the trick isn't cramming linked
+> docs together — it's capturing the references (policy no., endorsement no., doc id) as
+> metadata at ingest so retrieval can follow the thread later.
+>
+> And keep cost sane by mixing model sizes: a small model for the bulk work (extraction,
+> classification, metadata), a big one only for the final answer. Everything below is just
+> this logic turned into concrete open-source choices.
+
+
+
 **Short answer:** Docling/Marker (+ PaddleOCR for scans) → structure-aware hierarchical
 chunking (LLM chunking only for messy docs) → **BGE-M3** embeddings with hybrid search →
 **bge-reranker-v2-m3** → **Qwen2.5-72B / Llama 3.3 70B** for answers, a small model for
